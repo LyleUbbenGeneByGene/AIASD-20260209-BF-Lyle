@@ -45,15 +45,15 @@ public class UserService(IConfiguration configuration, UserManager<User> userMan
             throw new ArgumentException($"Name {dto.Username} is not registered!");
         }
 
-        if (user == null || !await userManager.CheckPasswordAsync(user, dto.Password))
+        if (!await userManager.CheckPasswordAsync(user, dto.Password))
         {
             throw new ArgumentException($"Unable to authenticate user {dto.Username}!");
         }
 
         List<Claim> claims = new List<Claim>
         {
-            new Claim(ClaimTypes.Name, user.UserName),
-            new Claim(ClaimTypes.Email, user.Email)
+            new Claim(ClaimTypes.Name, user.UserName ?? throw new InvalidOperationException("Username cannot be null")),
+            new Claim(ClaimTypes.Email, user.Email ?? throw new InvalidOperationException("Email cannot be null"))
         };
         
         JwtSecurityToken token = GetToken(claims);
@@ -62,7 +62,7 @@ public class UserService(IConfiguration configuration, UserManager<User> userMan
 
     private JwtSecurityToken GetToken(IEnumerable<Claim> claims)
     {
-        SymmetricSecurityKey authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JWT:Secret"]));
+        SymmetricSecurityKey authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JWT:Secret"] ?? throw new InvalidOperationException("JWT:Secret configuration is missing")));
 
         JwtSecurityToken token = new JwtSecurityToken
         (
